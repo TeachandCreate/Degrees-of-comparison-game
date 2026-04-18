@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Degrees of Comparison — Genshin Adventure</title>
+<style>
+@import url('https://cdn.fontsource.org/poppins/400.css');
+@import url('https://cdn.fontsource.org/poppins/600.css');
+@import url('https://cdn.fontsource.org/poppins/700.css');
+@import url('https://cdn.fontsource.org/poppins/800.css');
+@import url('https://cdn.fontsource.org/zcool-xiaowei/400.css');
+
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--pyro:#ff6b35;--hydro:#4fc3f7;--electro:#ba68c8;
+--dendro:#66bb6a;--geo:#ffd54f;--anemo:#80cbc4;--cryo:#e0f7fa;
+--gold:#d4a843;--moon:#f0e6d2;--crystal:#7c6ff7;
+--glass:rgba(255,255,255,0.1);--glass-border:rgba(255,255,255,0.2);
+}
+html,body{height:100%;overflow:hidden;font-family:'Poppins',sans-serif;color:#fff}
+body{background:#1a1035;position:relative}
+
+#bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0}
+#bgImage{position:fixed;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:0.35;pointer-events:none}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;overflow:hidden}
+
+.glass{background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:20px}
+.glass-strong{background:rgba(255,255,255,0.12);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.25);border-radius:24px}
+
+.screen{display:none;flex-direction:column;height:100%;width:100%;position:absolute;top:0;left:0;overflow-y:auto;overflow-x:hidden}
+.screen.active{display:flex}
+
+/* ===== WELCOME SCREEN ===== */
+#welcome{justify-content:center;align-items:center;gap:40px;padding:40px 20px;text-align:center}
+.logo{font-family:'ZCOOL XiaoWei',serif;font-size:clamp(2.2rem,6vw,4rem);background:linear-gradient(135deg,var(--gold),#fff8e1,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 0 25px rgba(212,168,67,0.6));animation:logoPulse 3s ease-in-out infinite;line-height:1.2}
+.subtitle{font-size:clamp(1rem,2.5vw,1.4rem);opacity:0.8;margin-top:-5px;line-height:1.4}
+.start-btn{padding:18px 56px;font-size:1.4rem;font-family:'Poppins',sans-serif;font-weight:700;border:none;border-radius:60px;background:linear-gradient(135deg,var(--gold),#c49a30);color:#2a1a08;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden;box-shadow:0 6px 35px rgba(212,168,67,0.5)}
+.start-btn:hover{transform:translateY(-4px) scale(1.05);box-shadow:0 10px 45px rgba(212,168,67,0.7)}
+.start-btn::after{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:linear-gradient(45deg,transparent 40%,rgba(255,255,255,0.3) 50%,transparent 60%);animation:shimmer 3s infinite}
+@keyframes shimmer{0%{transform:translateX(-100%) rotate(45deg)}100%{transform:translateX(100%) rotate(45deg)}}
+@keyframes logoPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+
+/* ===== SETUP SCREEN ===== */
+#setup{padding:30px 20px;justify-content:flex-start;align-items:center;gap:30px}
+.setup-header{text-align:center;width:100%;max-width:800px}
+.setup-header h2{font-family:'ZCOOL XiaoWei',serif;font-size:clamp(1.8rem,4vw,2.5rem);color:var(--gold);margin-bottom:8px}
+.setup-header p{font-size:1.1rem;opacity:0.7}
+.team-count-selector{display:flex;gap:15px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.tc-btn{width:60px;height:60px;border-radius:50%;border:2px solid var(--glass-border);background:var(--glass);color:#fff;font-size:1.5rem;font-weight:700;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;justify-content:center}
+.tc-btn:hover,.tc-btn.active{background:var(--gold);color:#2a1a08;border-color:var(--gold);transform:scale(1.15);box-shadow:0 0 20px rgba(212,168,67,0.4)}
+.teams-container{display:flex;flex-direction:column;gap:20px;width:100%;max-width:800px;padding:0 10px}
+.team-row{display:flex;gap:16px;align-items:center;padding:16px;flex-wrap:wrap;animation:slideIn 0.4s ease-out;background:var(--glass);border:1px solid var(--glass-border);border-radius:20px;backdrop-filter:blur(12px)}
+@keyframes slideIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.team-row input{flex:1;min-width:150px;padding:14px 18px;border-radius:16px;border:1px solid var(--glass-border);background:rgba(255,255,255,0.08);color:#fff;font-family:'Poppins',sans-serif;font-size:1.1rem;outline:none;transition:border 0.3s}
+.team-row input:focus{border-color:var(--gold);background:rgba(255,255,255,0.12)}
+.team-row input::placeholder{color:rgba(255,255,255,0.4)}
+.element-selector{display:flex;gap:10px;flex-wrap:wrap}
+.elem-btn{width:48px;height:48px;border-radius:12px;border:2px solid transparent;background:var(--glass);cursor:pointer;transition:all 0.3s;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.elem-btn:hover{transform:scale(1.15);border-color:rgba(255,255,255,0.3);background:rgba(255,255,255,0.15)}
+.elem-btn.selected{border-color:#fff;transform:scale(1.15);box-shadow:0 0 20px rgba(255,255,255,0.3);background:rgba(255,255,255,0.2)}
+.team-portrait{width:70px;height:70px;border-radius:50%;overflow:visible;border:3px solid var(--glass-border);flex-shrink:0;box-shadow:0 0 15px rgba(0,0,0,0.3)}
+.team-portrait img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.start-game-btn{padding:16px 48px;font-size:1.2rem;font-weight:700;border:none;border-radius:60px;background:linear-gradient(135deg,var(--crystal),#5b4fc4);color:#fff;cursor:pointer;transition:all 0.3s;box-shadow:0 6px 25px rgba(124,111,247,0.5);margin-bottom:20px}
+.start-game-btn:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 10px 35px rgba(124,111,247,0.7)}
+.start-game-btn:disabled{opacity:0.35;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* ===== GAME SCREEN ===== */
+#game{flex-direction:column;height:100%}
+.top-bar{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;flex-shrink:0;gap:15px}
+.game-logo{font-family:'ZCOOL XiaoWei',serif;font-size:1.3rem;color:var(--gold);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.game-logo img{width:36px;height:36px}
+.round-info{font-size:1rem;opacity:0.8;font-weight:600}
+.settings-btn{width:48px;height:48px;border-radius:50%;border:1px solid var(--glass-border);background:var(--glass);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.4rem;transition:all 0.3s;color:#fff;flex-shrink:0}
+.settings-btn:hover{background:rgba(255,255,255,0.2);transform:rotate(90deg)}
+
+.teams-bar{display:flex;gap:18px;padding:14px 20px;flex-shrink:0;overflow-y:visible;flex-wrap:wrap;justify-content:center}
+.team-card{padding:12px 20px;border-radius:18px;display:flex;align-items:center;gap:14px;min-width:210px;transition:all 0.4s;position:relative;overflow:visible}
+.team-card.active-turn{border-color:var(--gold);box-shadow:0 0 30px rgba(212,168,67,0.5);animation:turnPulse 1.5s ease-in-out infinite;background:rgba(255,255,255,0.15)}
+@keyframes turnPulse{0%,100%{box-shadow:0 0 20px rgba(212,168,67,0.3)}50%{box-shadow:0 0 40px rgba(212,168,67,0.7)}}
+.team-card .avatar{width:60px;height:60px;border-radius:50%;overflow:visible;flex-shrink:0;border:2px solid rgba(255,255,255,0.2)}
+.team-card .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.team-card .info{display:flex;flex-direction:column}
+.team-card .name{font-size:1.05rem;font-weight:600;white-space:nowrap;overflow:visible}
+.team-card .score{font-size:1.4rem;font-weight:800;color:var(--gold)}
+.team-card .powerup-indicator{display:flex;gap:6px;margin-top:4px}
+.powerup-dot{width:24px;height:24px;border-radius:6px;font-size:0.85rem;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.3s;position:relative;background:rgba(255,255,255,0.1)}
+.powerup-dot.used{opacity:0.25;cursor:not-allowed;filter:grayscale(1)}
+.powerup-dot:hover:not(.used){transform:scale(1.2)}
+
+.board-area{flex:1;display:flex;justify-content:center;align-items:center;padding:15px;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;max-width:850px;width:100%}
+.cell{border-radius:18px;cursor:pointer;transition:all 0.3s;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:visible;border:2px solid rgba(255,255,255,0.1);min-height:100px;padding:10px}
+.cell:hover:not(.answered){transform:scale(1.08);z-index:5;border-color:rgba(255,255,255,0.5);box-shadow:0 0 25px rgba(255,255,255,0.2)}
+.cell .qnum{font-size:clamp(1.3rem,2.8vw,1.8rem);font-weight:800;text-shadow:0 3px 10px rgba(0,0,0,0.4)}
+.cell .stars{font-size:clamp(0.9rem,1.8vw,1.2rem);opacity:0.9;margin-top:4px}
+.cell .elem-icon{font-size:clamp(1.1rem,2vw,1.5rem);position:absolute;bottom:8px;right:10px;opacity:0.7}
+.cell.answered{opacity:0.4;cursor:default;transform:none;background:#2a2a3a !important;filter:grayscale(0.5)}
+.cell.answered::after{content:'✓';position:absolute;font-size:2.2rem;opacity:0.6;top:50%;left:50%;transform:translate(-50%,-50%)}
+.cell.pyro-bg{background:linear-gradient(135deg,rgba(255,107,53,0.45),rgba(200,60,20,0.6))}
+.cell.hydro-bg{background:linear-gradient(135deg,rgba(79,195,247,0.45),rgba(30,130,200,0.6))}
+.cell.electro-bg{background:linear-gradient(135deg,rgba(186,104,200,0.45),rgba(120,50,180,0.6))}
+.cell.dendro-bg{background:linear-gradient(135deg,rgba(102,187,106,0.45),rgba(50,140,60,0.6))}
+.cell.geo-bg{background:linear-gradient(135deg,rgba(255,213,79,0.45),rgba(200,160,30,0.6))}
+.cell.anemo-bg{background:linear-gradient(135deg,rgba(128,203,196,0.45),rgba(60,160,150,0.6))}
+.cell.cryo-bg{background:linear-gradient(135deg,rgba(224,247,250,0.45),rgba(160,220,240,0.6))}
+
+.bottom-bar{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;flex-shrink:0;gap:15px}
+.timer-circle{width:70px;height:70px;position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.timer-circle svg{position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg)}
+.timer-circle circle{fill:none;stroke-width:5}
+.timer-bg{stroke:rgba(255,255,255,0.15)}
+.timer-fg{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset 0.5s linear}
+.timer-text{font-size:1.3rem;font-weight:800;z-index:1}
+.turn-indicator{font-size:1.05rem;opacity:0.9;display:flex;align-items:center;gap:10px;justify-content:center}
+.turn-indicator .turn-avatar{width:34px;height:34px;border-radius:50%;overflow:visible}
+.turn-indicator .turn-avatar img{width:100%;height:100%;object-fit:cover}
+.skip-btn{padding:12px 24px;border-radius:24px;border:1px solid var(--glass-border);background:var(--glass);color:#fff;cursor:pointer;font-family:'Poppins',sans-serif;font-size:1rem;transition:all 0.3s;white-space:nowrap}
+.skip-btn:hover{background:rgba(255,255,255,0.2)}
+.skip-btn:disabled{opacity:0.3;cursor:not-allowed}
+
+/* ===== QUESTION MODAL ===== */
+#questionModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:100;justify-content:center;align-items:center;padding:20px}
+#questionModal.active{display:flex}
+.qm-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(10,5,30,0.88);backdrop-filter:blur(10px)}
+.qm-content{position:relative;z-index:1;max-width:850px;width:100%;max-height:92vh;overflow-y:auto;padding:40px;border-radius:28px}
+.qm-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;flex-wrap:wrap;gap:10px}
+.qm-difficulty{padding:6px 18px;border-radius:24px;font-size:0.95rem;font-weight:700}
+.qm-difficulty.easy{background:rgba(102,187,106,0.3);color:#81c784;border:1px solid rgba(102,187,106,0.4)}
+.qm-difficulty.medium{background:rgba(255,213,79,0.3);color:#ffd54f;border:1px solid rgba(255,213,79,0.4)}
+.qm-difficulty.hard{background:rgba(255,107,53,0.3);color:#ff8a65;border:1px solid rgba(255,107,53,0.4)}
+.qm-points{font-size:1.5rem;font-weight:800;color:var(--gold)}
+.qm-timer{display:flex;align-items:center;gap:15px;justify-content:center;margin-bottom:25px}
+.qm-timer-ring{width:60px;height:60px;position:relative}
+.qm-timer-ring svg{position:absolute;top:0;left:0;width:100%;height:100%;transform:rotate(-90deg)}
+.qm-timer-ring circle{fill:none;stroke-width:4}
+.qm-timer-text{font-size:1.4rem;font-weight:700}
+.qm-question{font-size:clamp(1.3rem,3vw,1.9rem);font-weight:600;margin-bottom:35px;line-height:1.5;text-align:center}
+.qm-options{display:flex;flex-direction:column;gap:16px}
+.qm-option{padding:20px 28px;border-radius:18px;border:2px solid var(--glass-border);background:rgba(255,255,255,0.08);cursor:pointer;transition:all 0.3s;font-size:1.2rem;text-align:left;color:#fff;font-family:'Poppins',sans-serif;width:100%;display:flex;align-items:center;gap:18px;line-height:1.4}
+.qm-option:hover{background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.4);transform:translateX(6px)}
+.qm-option.selected{border-color:var(--gold);background:rgba(212,168,67,0.2);box-shadow:0 0 20px rgba(212,168,67,0.2)}
+.qm-option.correct{border-color:#66bb6a;background:rgba(102,187,106,0.25)}
+.qm-option.wrong{border-color:#ef5350;background:rgba(239,83,80,0.25)}
+.qm-option .opt-label{width:46px;height:46px;min-width:46px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;flex-shrink:0;border:2px solid rgba(255,255,255,0.2)}
+.qm-actions{display:flex;gap:16px;margin-top:30px;justify-content:center;flex-wrap:wrap}
+.qm-btn{padding:14px 36px;border-radius:60px;border:none;font-family:'Poppins',sans-serif;font-size:1.1rem;font-weight:700;cursor:pointer;transition:all 0.3s}
+.qm-btn.correct-btn{background:linear-gradient(135deg,#66bb6a,#43a047);color:#fff;box-shadow:0 5px 25px rgba(102,187,106,0.5)}
+.qm-btn.correct-btn:hover{transform:scale(1.05);box-shadow:0 8px 35px rgba(102,187,106,0.7)}
+.qm-btn.wrong-btn{background:linear-gradient(135deg,#ef5350,#c62828);color:#fff;box-shadow:0 5px 25px rgba(239,83,80,0.5)}
+.qm-btn.wrong-btn:hover{transform:scale(1.05);box-shadow:0 8px 35px rgba(239,83,80,0.7)}
+.qm-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+
+/* ===== END SCREEN ===== */
+#end{justify-content:center;align-items:center;padding:40px 20px;overflow-y:auto;text-align:center}
+.trophy{width:140px;height:140px;margin-bottom:25px;animation:trophyBounce 1.2s ease-in-out infinite}
+@keyframes trophyBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.06)}}
+.winner-text{font-family:'ZCOOL XiaoWei',serif;font-size:clamp(1.8rem,5vw,3rem);color:var(--gold);margin-bottom:12px;filter:drop-shadow(0 0 20px rgba(212,168,67,0.6));line-height:1.3}
+.winner-subtitle{font-size:1.15rem;opacity:0.8;margin-bottom:35px}
+.leaderboard{width:100%;max-width:600px;display:flex;flex-direction:column;gap:14px;margin-bottom:35px;padding:0 10px}
+.lb-row{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:18px;background:var(--glass);border:1px solid var(--glass-border);transition:all 0.3s}
+.lb-row:first-child{background:rgba(212,168,67,0.2);border-color:var(--gold)}
+.lb-rank{font-size:1.8rem;font-weight:800;width:45px;text-align:center}
+.lb-rank.gold{color:var(--gold)}
+.lb-rank.silver{color:#b0bec5}
+.lb-rank.bronze{color:#ff8a65}
+.lb-avatar{width:65px;height:65px;border-radius:50%;overflow:visible;flex-shrink:0;border:2px solid rgba(255,255,255,0.2)}
+.lb-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.lb-info{flex:1;text-align:left}
+.lb-name{font-weight:600;font-size:1.1rem;margin-bottom:4px}
+.lb-rank-badge{font-size:0.8rem;padding:4px 10px;border-radius:12px;font-weight:700}
+.lb-rank-badge.rank-s{background:rgba(212,168,67,0.3);color:var(--gold)}
+.lb-rank-badge.rank-a{background:rgba(102,187,106,0.3);color:#81c784}
+.lb-rank-badge.rank-b{background:rgba(79,195,247,0.3);color:#4fc3f7}
+.lb-rank-badge.rank-c{background:rgba(255,255,255,0.1);color:#aaa}
+.lb-score{font-size:1.5rem;font-weight:800;color:var(--gold)}
+.end-btns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.end-btn{padding:14px 32px;border-radius:60px;border:none;font-family:'Poppins',sans-serif;font-size:1.05rem;font-weight:600;cursor:pointer;transition:all 0.3s;color:#fff}
+.end-btn:hover{transform:translateY(-3px)}
+.end-btn.primary{background:linear-gradient(135deg,var(--gold),#c49a30);color:#2a1a08}
+.end-btn.secondary{background:var(--glass);border:1px solid var(--glass-border)}
+
+/* ===== SETTINGS MODAL ===== */
+#settingsModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:200;justify-content:center;align-items:center;padding:20px}
+#settingsModal.active{display:flex}
+.sm-content{max-width:500px;width:100%;padding:35px;border-radius:28px}
+.sm-title{font-family:'ZCOOL XiaoWei',serif;font-size:1.6rem;color:var(--gold);margin-bottom:25px;text-align:center}
+.sm-group{margin-bottom:20px}
+.sm-label{font-size:1rem;opacity:0.8;margin-bottom:10px;font-weight:600}
+.sm-row{display:flex;gap:10px;flex-wrap:wrap}
+.sm-option{padding:10px 18px;border-radius:12px;border:1px solid var(--glass-border);background:var(--glass);color:#fff;cursor:pointer;font-family:'Poppins',sans-serif;font-size:0.95rem;transition:all 0.3s}
+.sm-option:hover{background:rgba(255,255,255,0.15)}
+.sm-option.active{background:var(--crystal);border-color:var(--crystal);color:#fff}
+.sm-close{width:100%;padding:14px;border-radius:60px;border:none;background:var(--crystal);color:#fff;font-family:'Poppins',sans-serif;font-weight:700;cursor:pointer;font-size:1.1rem;margin-top:15px;transition:all 0.3s}
+.sm-close:hover{transform:scale(1.03)}
+
+/* ===== PARTICLES & EFFECTS ===== */
+.particle{position:fixed;pointer-events:none;z-index:300;border-radius:50%;animation:particleFly 1.2s ease-out forwards}
+@keyframes particleFly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--px),var(--py)) scale(0)}}
+.score-popup{position:fixed;pointer-events:none;z-index:300;font-size:1.8rem;font-weight:800;color:var(--gold);animation:scoreFloat 1.5s ease-out forwards;text-shadow:0 2px 15px rgba(212,168,67,0.6)}
+@keyframes scoreFloat{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-90px) scale(1.4)}}
+.confetti-piece{position:fixed;pointer-events:none;z-index:250;animation:confettiFall 3s ease-in forwards}
+@keyframes confettiFall{0%{opacity:1;transform:translateY(0) rotate(0deg)}100%{opacity:0;transform:translateY(100vh) rotate(720deg)}}
+
+/* ===== POWERUP MODAL ===== */
+#powerupModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:150;justify-content:center;align-items:center;padding:20px}
+#powerupModal.active{display:flex}
+.pm-content{max-width:550px;width:100%;padding:35px;border-radius:28px;text-align:center}
+.pm-title{font-family:'ZCOOL XiaoWei',serif;font-size:1.5rem;color:var(--gold);margin-bottom:25px}
+.pm-options{display:flex;flex-direction:column;gap:14px}
+.pm-option{padding:16px 20px;border-radius:16px;border:2px solid var(--glass-border);background:rgba(255,255,255,0.08);cursor:pointer;transition:all 0.3s;display:flex;align-items:center;gap:16px;font-size:1.05rem;color:#fff;text-align:left}
+.pm-option:hover{background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.3)}
+.pm-option .pm-icon{font-size:2rem;flex-shrink:0}
+.pm-option .pm-desc{font-size:0.85rem;opacity:0.6;margin-top:4px}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.3)}
+
+/* ===== TRANSITIONS & UTILS ===== */
+.fade-in{animation:fadeIn 0.4s ease-out}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.slide-up{animation:slideUp 0.5s ease-out}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.shake{animation:shake 0.5s ease-in-out}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+.team-card{min-width:160px;padding:10px 14px;gap:10px}
+.team-card .avatar{width:48px;height:48px}
+.team-card .name{font-size:0.9rem}
+.team-card .score{font-size:1.2rem}
+.grid{gap:8px}
+.cell{min-height:80px}
+.cell .qnum{font-size:clamp(1.1rem,3vw,1.5rem)}
+.cell .stars{font-size:clamp(0.7rem,2vw,1rem)}
+.cell .elem-icon{font-size:clamp(0.9rem,2.5vw,1.3rem)}
+.bottom-bar{padding:10px 15px}
+.timer-circle{width:55px;height:55px}
+.timer-text{font-size:1.1rem}
+.top-bar{padding:10px 15px}
+}
+@media(max-width:500px){
+.teams-bar{gap:10px;padding:8px}
+.team-card{min-width:140px;padding:8px 10px}
+.team-card .avatar{width:40px;height:40px}
+.team-card .name{font-size:0.8rem}
+.team-card .score{font-size:1.1rem}
+.qm-content{padding:25px}
+.qm-question{font-size:1.2rem}
+.qm-option{padding:16px 20px;font-size:1.05rem}
+.qm-option .opt-label{width:38px;height:38px}
+}
+</style>
+</head>
+<body>
+<img id="bgImage" src="https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/12deacfa9-0e4d-48ac-81ae-3a49457343f8.png" alt="">
+<canvas id="bgCanvas"></canvas>
+
+<div id="app">
+<!-- WELCOME -->
+<div id="welcome" class="screen active">
+<div style="display:flex;flex-direction:column;align-items:center;gap:25px">
+<img src="https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/1425ec204-68ec-423a-879b-67b7f4f0e8e9.png" style="width:100px;height:100px;object-fit:contain;margin-bottom:10px" alt="scroll">
+<div class="logo">Degrees of Comparison</div>
+<div class="subtitle">⚔️ An Elemental Adventure in English Grammar ⚔️</div>
+<button class="start-btn" onclick="showScreen('setup')">Begin Adventure</button>
+<div style="display:flex;gap:15px;margin-top:15px;flex-wrap:wrap;justify-content:center">
+<button class="skip-btn" onclick="exportResults()" title="Export Guild Report">📜 Export Report</button>
+<button class="skip-btn" onclick="showSettings()" title="Settings">⚙️ Settings</button>
+</div>
+</div>
+</div>
+
+<!-- SETUP -->
+<div id="setup" class="screen">
+<div class="setup-header slide-up">
+<h2>⚔️ Assemble Your Party</h2>
+<p>Select number of teams and choose elements</p>
+</div>
+<div class="team-count-selector" id="tcSelector"></div>
+<div class="teams-container" id="teamsContainer"></div>
+<button class="start-game-btn" id="startGameBtn" onclick="startGame()" disabled>🗡️ Start Adventure</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+<div class="top-bar glass">
+<div class="game-logo">
+<img src="https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/1425ec204-68ec-423a-879b-67b7f4f0e8e9.png" alt="">
+<span>Adventurer's Guild</span>
+</div>
+<div class="round-info" id="roundInfo">Questions: 0 / 25</div>
+<button class="settings-btn" onclick="showSettings()">⚙</button>
+</div>
+<div class="teams-bar" id="teamsBar"></div>
+<div class="board-area">
+<div class="grid" id="gameGrid"></div>
+</div>
+<div class="bottom-bar glass">
+<div class="timer-circle">
+<svg viewBox="0 0 60 60"><circle class="timer-bg" cx="30" cy="30" r="26"/><circle class="timer-fg" id="timerFg" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="0"/></svg>
+<span class="timer-text" id="timerText">30</span>
+</div>
+<div class="turn-indicator" id="turnIndicator"></div>
+<button class="skip-btn" id="skipBtn" onclick="skipQuestion()">⏭ Skip</button>
+</div>
+</div>
+
+<!-- QUESTION MODAL -->
+<div id="questionModal">
+<div class="qm-overlay" onclick="closeQuestion()"></div>
+<div class="qm-content glass-strong slide-up">
+<div class="qm-header">
+<span class="qm-difficulty" id="qmDiff"></span>
+<span class="qm-points" id="qmPoints"></span>
+</div>
+<div class="qm-timer">
+<div class="qm-timer-ring">
+<svg viewBox="0 0 50 50"><circle class="timer-bg" cx="25" cy="25" r="21" style="stroke-width:4"/><circle class="timer-fg" id="qmTimerFg" cx="25" cy="25" r="21" style="stroke-width:4;stroke-dasharray:131.95;stroke-dashoffset:0"/></svg>
+</div>
+<span class="qm-timer-text" id="qmTimerText">30</span>
+</div>
+<div class="qm-question" id="qmQuestion"></div>
+<div class="qm-options" id="qmOptions"></div>
+<div class="qm-actions" id="qmActions"></div>
+</div>
+</div>
+
+<!-- POWERUP MODAL -->
+<div id="powerupModal">
+<div class="qm-overlay" onclick="closePowerup()"></div>
+<div class="pm-content glass-strong slide-up">
+<div class="pm-title">🎁 Use Artifact</div>
+<div class="pm-options" id="pmOptions"></div>
+</div>
+</div>
+
+<!-- END SCREEN -->
+<div id="end" class="screen">
+<div class="trophy" id="trophyImg"></div>
+<div class="winner-text" id="winnerText"></div>
+<div class="winner-subtitle" id="winnerSubtitle"></div>
+<div class="leaderboard" id="leaderboard"></div>
+<div class="end-btns">
+<button class="end-btn primary" onclick="restartGame()">🗡️ New Adventure</button>
+<button class="end-btn secondary" onclick="showScreen('setup')">👥 Change Party</button>
+<button class="end-btn secondary" onclick="exportResults()">📜 Export Report</button>
+</div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settingsModal">
+<div class="qm-overlay" onclick="closeSettings()"></div>
+<div class="sm-content glass-strong">
+<div class="sm-title">⚙️ Guild Settings</div>
+<div class="sm-group">
+<div class="sm-label">Timer Duration</div>
+<div class="sm-row" id="timerOptions"></div>
+</div>
+<div class="sm-group">
+<div class="sm-label">Number of Questions</div>
+<div class="sm-row" id="qCountOptions"></div>
+</div>
+<div class="sm-group">
+<div class="sm-label">Difficulty Filter</div>
+<div class="sm-row" id="diffOptions"></div>
+</div>
+<div class="sm-group">
+<div class="sm-label">Sound Effects</div>
+<div class="sm-row">
+<button class="sm-option active" id="soundOn" onclick="toggleSound(true)">🔊 On</button>
+<button class="sm-option" id="soundOff" onclick="toggleSound(false)">🔇 Off</button>
+</div>
+</div>
+<button class="sm-close" onclick="closeSettings()">Save & Close</button>
+</div>
+</div>
+</div>
+
+<script>
+const ELEMENTS={pyro:{name:'Pyro',color:'#ff6b35',icon:'🔥',bg:'pyro-bg'},hydro:{name:'Hydro',color:'#4fc3f7',icon:'💧',bg:'hydro-bg'},electro:{name:'Electro',color:'#ba68c8',icon:'⚡',bg:'electro-bg'},dendro:{name:'Dendro',color:'#66bb6a',icon:'🌿',bg:'dendro-bg'},geo:{name:'Geo',color:'#ffd54f',icon:'🪨',bg:'geo-bg'},anemo:{name:'Anemo',color:'#80cbc4',icon:'💨',bg:'anemo-bg'},cryo:{name:'Cryo',color:'#e0f7fa',icon:'❄️',bg:'cryo-bg'}};
+const ELEMENT_KEYS=Object.keys(ELEMENTS);
+const POWERUPS=[{id:'swap',icon:'🔄',name:'Elemental Resonance',desc:'Swap scores with another team'},{id:'double',icon:'💰',name:'Wish Bonus',desc:'Double points for this question'},{id:'extra',icon:'⏱️',name:'Anemo Swirl',desc:'+15 seconds to timer'}];
+
+const QUESTIONS=[
+{q:'Complete: big → bigger → ______',opts:['biggest','more big','most big'],ans:0,diff:'easy',pts:100},
+{q:'Choose correct: "This mountain is ______ than that hill."',opts:['high','higher','highest'],ans:1,diff:'easy',pts:100},
+{q:'Which word is in the superlative form?',opts:['beautiful','more beautiful','most beautiful'],ans:2,diff:'easy',pts:100},
+{q:'She is ______ student in class. (intelligent)',opts:['the more intelligent','the most intelligent','the intelligentest'],ans:1,diff:'easy',pts:100},
+{q:'Complete: good → ______ → best',opts:['gooder','better','more good'],ans:1,diff:'easy',pts:100},
+{q:'"This puzzle is ______ than the last one." (difficult)',opts:['difficulter','more difficult','most difficult'],ans:1,diff:'easy',pts:100},
+{q:'"My brother is ______ than me." (tall)',opts:['taller','more tall','tallest'],ans:0,diff:'easy',pts:100},
+{q:'Complete: bad → worse → ______',opts:['badest','worst','more bad'],ans:1,diff:'easy',pts:100},
+{q:'"This is the ______ book I have ever read." (interesting)',opts:['more interesting','most interesting','interestinger'],ans:1,diff:'easy',pts:100},
+{q:'"She runs ______ than her sister." (fast)',opts:['faster','more fast','fastest'],ans:0,diff:'easy',pts:100},
+{q:'Choose the error: "This is the most uniquest item."',opts:['most','uniquest','item'],ans:0,diff:'medium',pts:200},
+{q:'"No other flower is as beautiful as this one." → "This is ______ flower."',opts:['the beautifullest','the most beautiful','the more beautiful'],ans:1,diff:'medium',pts:200},
+{q:'Complete: far → ______ → farthest/furthest',opts:['farther/further','more far','farrer'],ans:0,diff:'medium',pts:200},
+{q:'"The ______ you practice, the ______ you become."',opts:['more/more','most/most','many/much'],ans:0,diff:'medium',pts:200},
+{q:'"He is not so ______ as his brother." (strong)',opts:['stronger','strong','strongest'],ans:1,diff:'medium',pts:200},
+{q:'"This car is ______ expensive than that one."',opts:['more','most','expensiver'],ans:0,diff:'medium',pts:200},
+{q:'"Of all the students, she sings ______." (well)',opts:['the best','better','the most well'],ans:0,diff:'medium',pts:200},
+{q:'"It\'s ______ today than yesterday." (cold)',opts:['colder','more cold','coldest'],ans:0,diff:'medium',pts:200},
+{q:'"She is the ______ person I know." (kind)',opts:['kindest','more kind','most kind'],ans:0,diff:'medium',pts:200},
+{q:'"The weather is getting ______." (bad)',opts:['badder','worse','worst'],ans:1,diff:'medium',pts:200},
+{q:'Identify the correct form: "She is the ______ talented musician in the orchestra."',opts:['most','more','talentedest'],ans:0,diff:'hard',pts:300},
+{q:'"This is the least ______ movie I\'ve ever seen." (enjoyable)',opts:['enjoyable','enjoyabler','more enjoyable'],ans:0,diff:'hard',pts:300},
+{q:'"The farther we walked, the ______ we felt." (tired)',opts:['tireder','more tired','most tired'],ans:1,diff:'hard',pts:300},
+{q:'"He\'s ______ of the two brothers." (old)',opts:['the older','the oldest','older'],ans:0,diff:'hard',pts:300},
+{q:'"No city in the world is as ______ as Tokyo." (crowded)',opts:['more crowded','crowded','most crowded'],ans:1,diff:'hard',pts:300}
+];
+
+let settings={timer:30,qCount:25,diff:'all',sound:true};
+let teams=[];
+let currentTeam=0;
+let answeredCells=new Set();
+let currentCellIdx=null;
+let timerInterval=null;
+let timeLeft=0;
+let selectedAnswer=null;
+let questionAnswered=false;
+let gameHistory=[];
+let soundEnabled=true;
+
+let audioCtx=null;
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx}
+function playTone(freq,dur,type='sine',vol=0.15){if(!soundEnabled)return;try{const a=getAudio(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.value=vol;o.connect(g);g.connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+dur);o.stop(a.currentTime+dur)}catch(e){}}
+function sfxClick(){playTone(800,0.08,'sine',0.1)}
+function sfxCorrect(){playTone(523,0.15,'sine',0.12);setTimeout(()=>playTone(659,0.15,'sine',0.12),100);setTimeout(()=>playTone(784,0.2,'sine',0.12),200)}
+function sfxWrong(){playTone(300,0.2,'square',0.08);setTimeout(()=>playTone(250,0.3,'square',0.08),150)}
+function sfxTick(){playTone(1000,0.03,'sine',0.05)}
+function sfxVictory(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,0.3,'sine',0.12),i*200))}
+
+const canvas=document.getElementById('bgCanvas');
+const ctx=canvas.getContext('2d');
+let particles=[];
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+
+class Particle{constructor(){this.reset()}reset(){this.x=Math.random()*canvas.width;this.y=Math.random()*canvas.height;this.size=Math.random()*3+1;this.speedX=(Math.random()-0.5)*0.5;this.speedY=(Math.random()-0.5)*0.5;this.opacity=Math.random()*0.5+0.1;this.hue=Math.random()*60+200}update(){this.x+=this.speedX;this.y+=this.speedY;if(this.x<0||this.x>canvas.width||this.y<0||this.y>canvas.height)this.reset()}draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);ctx.fillStyle=`hsla(${this.hue},70%,70%,${this.opacity})`;ctx.fill()}}
+for(let i=0;i<80;i++)particles.push(new Particle());
+function animateParticles(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{p.update();p.draw()});requestAnimationFrame(animateParticles)}
+animateParticles();
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById(id).scrollTop=0;if(id==='setup')initSetup()}
+function showSettings(){document.getElementById('settingsModal').classList.add('active');renderSettings()}
+function closeSettings(){saveSettings();document.getElementById('settingsModal').classList.remove('active')}
+function renderSettings(){
+document.getElementById('timerOptions').innerHTML=[15,30,60].map(t=>`<button class="sm-option${settings.timer===t?' active':''}" onclick="setSetting('timer',${t})">${t}s</button>`).join('');
+document.getElementById('qCountOptions').innerHTML=[10,15,25].map(c=>`<button class="sm-option${settings.qCount===c?' active':''}" onclick="setSetting('qCount',${c})">${c}</button>`).join('');
+document.getElementById('diffOptions').innerHTML=[{v:'all',l:'All'},{v:'easy',l:'Easy ★'},{v:'medium',l:'Med ★★'},{v:'hard',l:'Hard ★★★'}].map(d=>`<button class="sm-option${settings.diff===d.v?' active':''}" onclick="setSetting('diff','${d.v}')">${d.l}</button>`).join('');
+document.getElementById('soundOn').className='sm-option'+(soundEnabled?' active':'');
+document.getElementById('soundOff').className='sm-option'+(!soundEnabled?' active':'');
+}
+function setSetting(k,v){settings[k]=v;renderSettings()}
+function saveSettings(){soundEnabled=settings.sound;localStorage.setItem('gc_settings',JSON.stringify(settings))}
+function toggleSound(on){soundEnabled=on;settings.sound=on;renderSettings()}
+
+let teamCount=2;
+function initSetup(){
+const sel=document.getElementById('tcSelector');
+sel.innerHTML='';
+for(let i=2;i<=6;i++){
+const b=document.createElement('button');
+b.className='tc-btn'+(i===teamCount?' active':'');
+b.textContent=i;
+b.onclick=()=>{teamCount=i;initSetup()};
+sel.appendChild(b);
+}
+renderTeamRows();
+}
+function renderTeamRows(){
+const c=document.getElementById('teamsContainer');
+c.innerHTML='';
+for(let i=0;i<teamCount;i++){
+const t=teams[i]||{name:'',element:'pyro',powerup:null};
+if(!teams[i])teams[i]=t;
+const row=document.createElement('div');
+row.className='team-row fade-in';
+row.style.animationDelay=i*0.1+'s';
+row.innerHTML=`
+<div class="team-portrait"><img src="${getElementImage(t.element)}" alt="${t.element}"></div>
+<input type="text" placeholder="Team ${i+1} name..." maxlength="15" value="${t.name}" onchange="teams[${i}].name=this.value;validateSetup()">
+<div class="element-selector">${ELEMENT_KEYS.map(e=>`<button class="elem-btn ${e}${t.element===e?' selected':''}" onclick="selectElement(${i},'${e}')" title="${ELEMENTS[e].name}">${ELEMENTS[e].icon}</button>`).join('')}</div>`;
+c.appendChild(row);
+}
+validateSetup();
+}
+function selectElement(idx,elem){teams[idx].element=elem;renderTeamRows()}
+function validateSetup(){const btn=document.getElementById('startGameBtn');btn.disabled=!teams.slice(0,teamCount).every(t=>t.name.trim().length>0)}
+function getElementImage(elem){const map={pyro:'https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/16189008f-4ae7-40fc-ac76-e0b8808fcc4b.png',hydro:'https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/11452502e-0c20-4a52-9bcd-582d45df9658.png',electro:'https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/1c880c88e-7585-4275-a3a5-9faedb3acbf4.png',dendro:'https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/130664078-5345-406d-ac15-2fb4f6efcefb.png',geo:'https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/19900e359-ddc8-4ced-bfab-9258103ca281.png',anemo:'https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/11592c925-1bba-4556-bfb4-814e74f25eb1.png',cryo:'https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/11214066a-22a7-4f68-9d0c-01313e8d0a36.png'};return map[elem]||map.pyro}
+
+function startGame(){
+teams=teams.slice(0,teamCount).map((t,i)=>({...t,score:0,powerup:POWERUPS[Math.floor(Math.random()*3)],powerupUsed:false,doubleUsed:false,skipped:false}));
+currentTeam=0;answeredCells=new Set();currentCellIdx=null;gameHistory=[];
+showScreen('game');renderTeamsBar();renderGrid();updateTurnIndicator();loadProgress();
+}
+
+function renderTeamsBar(){
+document.getElementById('teamsBar').innerHTML=teams.map((t,i)=>{
+const el=ELEMENTS[t.element];
+return`<div class="team-card glass${i===currentTeam?' active-turn':''}" id="teamCard${i}">
+<div class="avatar"><img src="${getElementImage(t.element)}" alt=""></div>
+<div class="info">
+<span class="name">${el.icon} ${escHtml(t.name)}</span>
+<span class="score">${t.score}</span>
+<div class="powerup-indicator">
+<span class="powerup-dot${t.powerupUsed?' used':''}" onclick="showPowerup(${i})" title="${t.powerup.name}">${t.powerup.icon}</span>
+</div></div></div>`;}).join('');
+}
+
+function renderGrid(){
+const grid=document.getElementById('gameGrid');
+const shuffled=[...QUESTIONS].sort(()=>Math.random()-0.5).slice(0,settings.qCount);
+window.activeQuestions=shuffled;
+grid.innerHTML='';
+for(let i=0;i<shuffled.length;i++){
+const q=shuffled[i];const elem=ELEMENT_KEYS[Math.floor(Math.random()*ELEMENT_KEYS.length)];const el=ELEMENTS[elem];
+const cell=document.createElement('div');
+cell.className=`cell ${el.bg}${answeredCells.has(i)?' answered':''}`;
+cell.innerHTML=`<span class="qnum">${i+1}</span><span class="stars">${q.diff==='easy'?'★':q.diff==='medium'?'★★':'★★★'}</span><span class="elem-icon">${el.icon}</span>`;
+cell.onclick=()=>openQuestion(i);
+grid.appendChild(cell);
+}
+updateRoundInfo();
+}
+function updateRoundInfo(){document.getElementById('roundInfo').textContent=`Questions: ${answeredCells.size} / ${settings.qCount}`}
+
+function updateTurnIndicator(){
+const t=teams[currentTeam];const el=ELEMENTS[t.element];
+document.getElementById('turnIndicator').innerHTML=`<span class="turn-avatar"><img src="${getElementImage(t.element)}" alt=""></span><span style="color:${el.color};font-weight:700">${el.icon} ${escHtml(t.name)}'s Turn</span>`;
+renderTeamsBar();
+}
+
+function openQuestion(idx){
+if(answeredCells.has(idx))return;currentCellIdx=idx;selectedAnswer=null;questionAnswered=false;
+const q=window.activeQuestions[idx];if(!q)return;
+const diffEl=document.getElementById('qmDiff');diffEl.className='qm-difficulty '+q.diff;diffEl.textContent=q.diff==='easy'?'★ Easy':q.diff==='medium'?'★★ Medium':'★★★ Hard';
+document.getElementById('qmPoints').textContent=q.pts+' pts';
+document.getElementById('qmQuestion').textContent=q.q;
+const optsEl=document.getElementById('qmOptions');const labels=['A','B','C'];
+optsEl.innerHTML=q.opts.map((o,i)=>`<button class="qm-option" onclick="selectOption(${i})"><span class="opt-label">${labels[i]}</span><span>${escHtml(o)}</span></button>`).join('');
+document.getElementById('qmActions').innerHTML=`<button class="qm-btn correct-btn" onclick="answerCorrect()" disabled>✨ Correct</button><button class="qm-btn wrong-btn" onclick="answerWrong()" disabled>❌ Incorrect</button>`;
+document.getElementById('questionModal').classList.add('active');startQuestionTimer();
+}
+function closeQuestion(){document.getElementById('questionModal').classList.remove('active');clearInterval(timerInterval);timerInterval=null}
+function selectOption(i){if(questionAnswered)return;selectedAnswer=i;sfxClick();document.querySelectorAll('.qm-option').forEach((o,j)=>{o.classList.toggle('selected',j===i)});document.querySelectorAll('.qm-btn').forEach(b=>b.disabled=false)}
+function startQuestionTimer(){
+timeLeft=settings.timer;updateTimerDisplay();clearInterval(timerInterval);
+timerInterval=setInterval(()=>{timeLeft--;updateTimerDisplay();if(timeLeft<=5&&timeLeft>0)sfxTick();if(timeLeft<=0){clearInterval(timerInterval);autoAnswerWrong()}},1000);
+}
+function updateTimerDisplay(){
+document.getElementById('timerText').textContent=timeLeft;document.getElementById('qmTimerText').textContent=timeLeft;
+const circ=2*Math.PI*26;const qmCirc=2*Math.PI*21;
+document.getElementById('timerFg').style.strokeDashoffset=circ*(1-timeLeft/settings.timer);
+document.getElementById('qmTimerFg').style.strokeDashoffset=qmCirc*(1-timeLeft/settings.timer);
+document.getElementById('timerFg').style.stroke=timeLeft<=5?'#ef5350':'var(--gold)';
+}
+function autoAnswerWrong(){questionAnswered=true;answerWrong(true)}
+function answerCorrect(){
+if(selectedAnswer===null||questionAnswered)return;questionAnswered=true;clearInterval(timerInterval);
+const q=window.activeQuestions[currentCellIdx];let pts=q.pts;
+if(teams[currentTeam].doubleUsed){pts*=2;teams[currentTeam].doubleUsed=false}
+teams[currentTeam].score+=pts;gameHistory.push({team:currentTeam,question:q.q,correct:true,points:pts});
+sfxCorrect();document.querySelectorAll('.qm-option').forEach((o,i)=>{o.classList.toggle('correct',i===q.ans);o.classList.toggle('wrong',i===selectedAnswer&&i!==q.ans)});
+showScorePopup(pts);createParticles(window.innerWidth/2,window.innerHeight/2,20,ELEMENTS[teams[currentTeam].element].color);
+setTimeout(()=>{closeQuestion();answeredCells.add(currentCellIdx);renderGrid();renderTeamsBar();nextTurn();saveProgress()},1200);
+}
+function answerWrong(auto=false){
+if(!auto&&(selectedAnswer===null||questionAnswered))return;questionAnswered=true;clearInterval(timerInterval);
+const q=window.activeQuestions[currentCellIdx];gameHistory.push({team:currentTeam,question:q.q,correct:false,points:0});
+sfxWrong();document.querySelectorAll('.qm-option').forEach((o,i)=>{o.classList.toggle('correct',i===q.ans);o.classList.toggle('wrong',i===selectedAnswer)});
+document.getElementById('app').classList.add('shake');setTimeout(()=>document.getElementById('app').classList.remove('shake'),500);
+setTimeout(()=>{closeQuestion();answeredCells.add(currentCellIdx);renderGrid();renderTeamsBar();nextTurn();saveProgress()},1200);
+}
+function skipQuestion(){
+if(currentCellIdx===null||questionAnswered||teams[currentTeam].skipped)return;
+teams[currentTeam].skipped=true;document.getElementById('skipBtn').disabled=true;questionAnswered=true;clearInterval(timerInterval);
+const q=window.activeQuestions[currentCellIdx];gameHistory.push({team:currentTeam,question:q.q,correct:false,points:0,skipped:true});
+closeQuestion();answeredCells.add(currentCellIdx);renderGrid();renderTeamsBar();nextTurn();saveProgress();
+}
+function nextTurn(){currentTeam=(currentTeam+1)%teams.length;updateTurnIndicator();document.getElementById('skipBtn').disabled=teams[currentTeam].skipped||false;if(answeredCells.size>=settings.qCount)endGame()}
+
+function showPowerup(idx){
+const t=teams[idx];if(t.powerupUsed||idx!==currentTeam)return;sfxClick();
+const opts=document.getElementById('pmOptions');
+if(t.powerup.id==='swap'){
+opts.innerHTML=teams.filter((_,i)=>i!==idx).map((ot,i2)=>{const oi=teams.indexOf(ot);return`<button class="pm-option" onclick="useSwap(${idx},${oi})"><span class="pm-icon">🔄</span><div><div>${ELEMENTS[ot.element].icon} ${escHtml(ot.name)}</div><div class="pm-desc">Swap scores: ${t.score} ↔ ${ot.score}</div></div></button>`}).join('');
+}else if(t.powerup.id==='double'){
+opts.innerHTML=`<button class="pm-option" onclick="useDouble(${idx})"><span class="pm-icon">💰</span><div><div>Wish Bonus</div><div class="pm-desc">Double points for the next correct answer</div></div></button>`;
+}else{
+opts.innerHTML=`<button class="pm-option" onclick="useExtra(${idx})"><span class="pm-icon">⏱️</span><div><div>Anemo Swirl</div><div class="pm-desc">Add 15 seconds to the current timer</div></div></button>`;
+}
+document.getElementById('powerupModal').classList.add('active');
+}
+function closePowerup(){document.getElementById('powerupModal').classList.remove('active')}
+function useSwap(from,to){const temp=teams[from].score;teams[from].score=teams[to].score;teams[to].score=temp;teams[from].powerupUsed=true;sfxClick();closePowerup();renderTeamsBar();createParticles(window.innerWidth/2,window.innerHeight/2,25,'#ffd54f');saveProgress()}
+function useDouble(idx){teams[idx].doubleUsed=true;teams[idx].powerupUsed=true;sfxClick();closePowerup();renderTeamsBar();saveProgress()}
+function useExtra(idx){timeLeft+=15;updateTimerDisplay();teams[idx].powerupUsed=true;sfxClick();closePowerup();renderTeamsBar();createParticles(window.innerWidth/2,window.innerHeight/2,25,'#80cbc4');saveProgress()}
+
+function endGame(){
+clearInterval(timerInterval);showScreen('end');
+const sorted=[...teams].sort((a,b)=>b.score-a.score);const winner=sorted[0];sfxVictory();
+document.getElementById('trophyImg').innerHTML=`<img src="https://image.qwenlm.ai/public_source/48cb3fd3-7de1-416c-8cdc-6c6998c24045/1896f2c3b-1d67-4937-9be2-8936a91be65f.png" style="width:100%;height:100%;object-fit:contain" alt="trophy">`;
+document.getElementById('winnerText').textContent=`${ELEMENTS[winner.element].icon} ${escHtml(winner.name)} Wins!`;
+document.getElementById('winnerSubtitle').textContent='Traveler, you\'ve mastered the Art of Comparison!';
+document.getElementById('leaderboard').innerHTML=sorted.map((t,i)=>{
+const el=ELEMENTS[t.element];const rankClass=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+const badgeClass=t.score>=2000?'rank-s':t.score>=1000?'rank-a':t.score>=500?'rank-b':'rank-c';
+const badge=t.score>=2000?'S':t.score>=1000?'A':t.score>=500?'B':'C';
+const ranks=['🥇','🥈','🥉','4th','5th','6th'];
+return`<div class="lb-row fade-in" style="animation-delay:${i*0.15}s">
+<span class="lb-rank ${rankClass}">${ranks[i]}</span>
+<div class="lb-avatar"><img src="${getElementImage(t.element)}" alt=""></div>
+<div class="lb-info"><div class="lb-name">${el.icon} ${escHtml(t.name)}</div><span class="lb-rank-badge ${badgeClass}">Rank ${badge}</span></div>
+<span class="lb-score">${t.score}</span></div>`}).join('');
+for(let i=0;i<60;i++){setTimeout(()=>{const p=document.createElement('div');p.className='confetti-piece';p.style.left=Math.random()*100+'%';p.style.top='-10px';p.style.width=Math.random()*12+6+'px';p.style.height=Math.random()*12+6+'px';p.style.backgroundColor=['#ff6b35','#4fc3f7','#ba68c8','#66bb6a','#ffd54f','#80cbc4','#e0f7fa','#d4a843'][Math.floor(Math.random()*8)];p.style.borderRadius=Math.random()>0.5?'50%':'2px';p.style.animationDuration=(Math.random()*2+2)+'s';p.style.animationDelay=Math.random()*0.5+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),4000)},i*40)}
+gameHistory.push({end:true,date:new Date().toISOString(),winner:winner.name,winnerScore:winner.score});localStorage.setItem('gc_history',JSON.stringify(gameHistory));
+}
+
+function showScorePopup(pts){const p=document.createElement('div');p.className='score-popup';p.textContent='+'+pts;p.style.left=Math.random()*40+30+'%';p.style.top=Math.random()*40+30+'%';document.body.appendChild(p);setTimeout(()=>p.remove(),1500)}
+function createParticles(x,y,count,color){for(let i=0;i<count;i++){const p=document.createElement('div');p.className='particle';const angle=Math.random()*Math.PI*2;const dist=Math.random()*120+60;p.style.left=x+'px';p.style.top=y+'px';p.style.width=Math.random()*10+6+'px';p.style.height=p.style.width;p.style.backgroundColor=color;p.style.setProperty('--px',Math.cos(angle)*dist+'px');p.style.setProperty('--py',Math.sin(angle)*dist+'px');p.style.animationDuration=(Math.random()*0.6+0.6)+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),1300)}}
+
+function saveProgress(){localStorage.setItem('gc_progress',JSON.stringify({teams,answeredCells:[...answeredCells],currentTeam,currentCellIdx,gameHistory,activeQuestions:window.activeQuestions}))}
+function loadProgress(){const d=localStorage.getItem('gc_progress');if(d){try{const s=JSON.parse(d);if(s.teams&&s.teams.length===teams.length){}}catch(e){}}}
+function clearProgress(){localStorage.removeItem('gc_progress')}
+function exportResults(){
+const hist=JSON.parse(localStorage.getItem('gc_history')||'[]');
+let report='═══════════════════════════════════════\n   🏰 ADVENTURER\'S GUILD — REPORT 🏰\n   Degrees of Comparison Challenge\n   Generated: '+new Date().toLocaleString()+'\n═══════════════════════════════════════\n\n';
+if(hist.length===0){report+='No game sessions recorded yet.\n'}else{hist.forEach((entry,i)=>{if(entry.end){report+=`── Session #${i+1} ──\nDate: ${new Date(entry.date).toLocaleString()}\nWinner: ${entry.winner} (${entry.winnerScore} pts)\n\n`}})}
+const blob=new Blob([report],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='guild_report_'+new Date().toISOString().slice(0,10)+'.txt';a.click();URL.revokeObjectURL(a.href);
+}
+function escHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function restartGame(){clearProgress();showScreen('setup')}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeQuestion();closePowerup();closeSettings()}if(document.getElementById('questionModal').classList.contains('active')){if(e.key>='1'&&e.key<='3')selectOption(parseInt(e.key)-1);if(e.key==='Enter'&&selectedAnswer!==null&&!questionAnswered)answerCorrect()}});
+(function init(){const saved=localStorage.getItem('gc_settings');if(saved){try{settings=JSON.parse(saved);soundEnabled=settings.sound}catch(e){}}})();
+</script>
+</body>
+</html>
+
